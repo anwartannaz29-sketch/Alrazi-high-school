@@ -42,7 +42,7 @@ check("committed js/config.js is the empty/non-demo default", /"DEMO":false/.tes
 // ===== V10: SEO + اسم الحزمة + Push =====
 {
   const pk = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-  check("V10: package name razi-school-v10 / version 10.x", pk.name === "razi-school-v10" && /^10\./.test(pk.version));
+  check("V11: package name razi-school-v11 / version 11.x", pk.name === "razi-school-v11" && /^11\./.test(pk.version));
   const seo = fs.mkdtempSync(path.join(os.tmpdir(), "seo10-")), cfgOut = path.join(seo, "c.js");
   for (const f of ["index.html", "about.html", "privacy.html", "assistant.html"]) fs.copyFileSync(path.join(ROOT, f), path.join(seo, f));
   const go = () => spawnSync("node", ["scripts/build-config.js"], { cwd: ROOT, env: { PATH: process.env.PATH, CONFIG_OUT: cfgOut, SEO_OUT_DIR: seo, SITE_URL: "https://razi.example.com", GOOGLE_SITE_VERIFICATION: "abc_123" }, encoding: "utf8" });

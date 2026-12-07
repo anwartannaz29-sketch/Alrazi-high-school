@@ -146,7 +146,11 @@ async def main():
             st.add("school_statistics", kind="students", label="عدد التلاميذ", value=120, official_confirmed=True, status="published")
             st.add("school_classes", level="مستوى أ", name="قسم 1", students_count=30, status="published"); st.add("school_classes", level="مستوى أ", name="قسم 2", students_count=25, status="published")
             pg = await new_page(b, st); await login(pg)
+            await pg.click('[data-tab="timetables"]'); await pg.wait_for_timeout(500); await pg.click('[data-tab="notifications"]'); await pg.wait_for_timeout(600)
             await pg.click('[data-tab="inst"]'); await pg.wait_for_timeout(900)
+            await pg.click("[data-add]"); await pg.wait_for_timeout(400)
+            check("admin: after visiting notifications/timetables, «إضافة» in the new section opens ONLY its own form (no stale handler)", await pg.locator("dialog[open]").count() == 1 and "إحصائية" in await pg.inner_text("dialog[open] h2, dialog[open] h3"), await pg.locator("dialog[open]").count())
+            await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
             txt = await pg.inner_text("#view")
             check("admin: new section loads; mismatch warning (120 vs 55) shown WITHOUT changing the official value", "اختلاف" in txt and "55" in txt and st.t["school_statistics"][0]["value"] == 120, txt[:200])
             # إحصائية غير مؤكدة لا تُنشر

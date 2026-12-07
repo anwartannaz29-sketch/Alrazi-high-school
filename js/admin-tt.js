@@ -11,6 +11,7 @@
 
   window.ADM.sections.push({ table: "timetables", title: "استعمال الزمن", tab: "timetables" });
   window.ADM.views.timetables = root => (ctx.id ? editor(root) : list(root));
+  window.ADM.ttOpen = id => { ctx.id = id; window.ADM.go("timetables"); };   // V11: فتح مسودة في المحرر الحالي
 
   const loadFull = async id => {
     const [tt, periods, entries] = await Promise.all([
@@ -21,11 +22,12 @@
 
   /* ================= القائمة ================= */
   async function list(root) {
-    root.innerHTML = `<div class="head"><h1>استعمال الزمن</h1><button class="btn btn--primary btn--sm" id="ttNew">${ADM.svg("plus")}<span>جدول جديد</span></button></div>
+    root.innerHTML = `<div class="head"><h1>استعمال الزمن</h1><button class="btn btn--primary btn--sm" id="ttNew">${ADM.svg("plus")}<span>جدول جديد</span></button> <button class="btn btn--outline btn--sm" id="ttAi" type="button"><span>إنشاء بالذكاء الاصطناعي</span></button></div>
       <p class="muted">أنشئ جدولًا لكل قسم، عرّف الحصص والاستراحات، أضف المواد، ثم انشره ليظهر للطلاب. المسودات لا تظهر للزوار.</p>
       <div class="tools-row"><input type="search" id="ttQ" placeholder="ابحث بالمستوى أو القسم…" aria-label="بحث"><select id="ttSt" aria-label="الحالة"><option value="">كل الحالات</option><option value="draft">مسودة</option><option value="published">منشور</option><option value="archived">مؤرشف</option></select></div>
       <div id="ttList"><p>جارٍ التحميل…</p></div>`;
     $("#ttNew").onclick = () => headModal(null);
+    $("#ttAi").onclick = () => (window.ADM.ttAi ? ADM.ttAi.open() : toast("ميزة الذكاء الاصطناعي غير محمّلة. أعد تحميل الصفحة.", true));   // V11
     let t; $("#ttQ").oninput = () => { clearTimeout(t); t = setTimeout(draw, 300); }; $("#ttSt").onchange = draw;
     draw();
     async function draw() {
@@ -120,9 +122,11 @@
       <p class="muted">السنة الدراسية ${esc(t.school_year)} · أيام الدراسة: ${days.map(d => DAYS[d]).join("، ")}</p>
       <div class="row tt-actions"><button class="btn btn--outline btn--sm" id="ttEditHead" type="button">تعديل بيانات الجدول</button><button class="btn btn--outline btn--sm" id="ttPrev" type="button">معاينة</button><button class="btn btn--outline btn--sm" id="ttPrint" type="button">طباعة / PDF</button>
         ${t.status === "published" ? `<button class="btn btn--outline btn--sm" id="ttUnpub" type="button">إلغاء النشر</button>` : `<button class="btn btn--primary btn--sm" id="ttPub" type="button">نشر الجدول</button>`}</div>
+      <div id="ttAiBanner"></div>
       <div id="ttConf" aria-live="polite"></div>
       <section class="panel"><h2 class="adm__h2">1) الحصص والاستراحات</h2><div id="ttPer"></div></section>
       <section class="panel"><h2 class="adm__h2">2) المواد حسب اليوم</h2><div class="chips chips--sm" id="ttDays" aria-label="اليوم"></div><ul class="sessions" id="ttDay"></ul></section>`;
+    if (window.ADM.ttAi) ADM.ttAi.banner(S.tt.id, $("#ttAiBanner"));   // V11: تنبيهات الاستخراج الذكي لهذه المسودة
     $("#ttBack").onclick = async () => { if (S.dirty && !(await confirmBox("لديك تعديلات غير محفوظة على الحصص. المغادرة ستفقدها.", "مغادرة", true))) return; ctx.id = null; go(); };
     $("#ttEditHead").onclick = () => headModal(S.tt, S.entries);
     $("#ttPrev").onclick = () => preview(S); $("#ttPrint").onclick = () => TT.print(S.tt, S.periods, S.entries);

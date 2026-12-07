@@ -89,6 +89,9 @@
     },
     "api/push-send.js": {
       "maxDuration": 30
+    },
+    "api/timetable-ai.js": {
+      "maxDuration": 60
     }
   }
 }

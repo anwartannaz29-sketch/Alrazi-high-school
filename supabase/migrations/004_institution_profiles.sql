@@ -1,7 +1,9 @@
 -- 004_institution_profiles.sql — إحصائيات المؤسسة + الأقسام والمسالك + فئات وملفات الأطر + حاوية صور خاصة.
--- يُنفَّذ يدويًا في Supabase → SQL Editor (لم يُنفَّذ آليًا على قاعدتك). آمن لإعادة التشغيل. لا يعدّل 001/002/003 ولا يحذف أي بيانات.
--- يعتمد على: public.is_admin() (001) و public.tg_base_defaults() (002). جدول teachers القديم يبقى كما هو (يستعمله استعمال الزمن).
+-- ينفَّذ يدويًا في Supabase → SQL Editor. هذه النسخة بأوامر SQL عادية كاملة (بلا DO ولا SQL ديناميكي).
+-- إن واجهت خطأ فنفّذ الأجزاء الثلاثة بالترتيب كلًا على حدة (الملفات في supabase/migrations/004_parts/) وأخبرني برقم الجزء ونص الخطأ.
+-- آمن لإعادة التشغيل. لا يعدّل 001/002/003 ولا يحذف بيانات. يعتمد على public.is_admin() و public.tg_base_defaults().
 
+-- ================= الجزء أ: الجداول =================
 -- ================= إحصائيات المؤسسة (أرقام رسمية يدخلها المسؤول؛ لا تُحسب آليًا) =================
 create table if not exists public.school_statistics (
   id uuid primary key default gen_random_uuid(),
@@ -79,43 +81,175 @@ create table if not exists public.staff_profiles (
 );
 create index if not exists staff_profiles_category_idx on public.staff_profiles (category_id);
 
--- ================= طوابع + فهارس + RLS =================
-do $$
-declare t text;
-begin
-  foreach t in array array['school_statistics','school_classes','staff_categories','staff_profiles'] loop
-    execute format('drop trigger if exists %I on public.%I', t || '_defaults', t);
-    execute format('create trigger %I before insert or update on public.%I for each row execute function public.tg_base_defaults()', t || '_defaults', t);
-    execute format('create index if not exists %I on public.%I (status, sort_order)', t || '_status_sort_idx', t);
-    execute format('revoke all on public.%I from anon, authenticated', t);
-    execute format('grant select on public.%I to anon', t);
-    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
-    execute format('alter table public.%I enable row level security', t);
-    execute format('drop policy if exists %I on public.%I', t || '_admin_all', t);
-    execute format('create policy %I on public.%I for all to authenticated using (public.is_admin()) with check (public.is_admin())', t || '_admin_all', t);
-    execute format('drop policy if exists %I on public.%I', t || '_public_read', t);
-    execute format('create policy %I on public.%I for select to anon, authenticated using (status = ''published'')', t || '_public_read', t);
-  end loop;
-end $$;
+-- ================= الجزء ب: طوابع + فهارس + صلاحيات + RLS (كل أمر كامل ومستقل) =================
 
--- ================= حاوية الصور الخاصة staff-photos =================
+-- ---- school_statistics
+drop trigger if exists school_statistics_defaults on public.school_statistics;
+create trigger school_statistics_defaults
+  before insert or update on public.school_statistics
+  for each row execute function public.tg_base_defaults();
+
+create index if not exists school_statistics_status_sort_idx
+  on public.school_statistics (status, sort_order);
+
+revoke all on public.school_statistics from anon, authenticated;
+grant select on public.school_statistics to anon;
+grant select, insert, update, delete on public.school_statistics to authenticated;
+
+alter table public.school_statistics enable row level security;
+
+drop policy if exists school_statistics_admin_all on public.school_statistics;
+create policy school_statistics_admin_all
+  on public.school_statistics
+  for all
+  to authenticated
+  using ( public.is_admin() )
+  with check ( public.is_admin() );
+
+drop policy if exists school_statistics_public_read on public.school_statistics;
+create policy school_statistics_public_read
+  on public.school_statistics
+  for select
+  to anon, authenticated
+  using ( status = 'published' );
+
+-- ---- school_classes
+drop trigger if exists school_classes_defaults on public.school_classes;
+create trigger school_classes_defaults
+  before insert or update on public.school_classes
+  for each row execute function public.tg_base_defaults();
+
+create index if not exists school_classes_status_sort_idx
+  on public.school_classes (status, sort_order);
+
+revoke all on public.school_classes from anon, authenticated;
+grant select on public.school_classes to anon;
+grant select, insert, update, delete on public.school_classes to authenticated;
+
+alter table public.school_classes enable row level security;
+
+drop policy if exists school_classes_admin_all on public.school_classes;
+create policy school_classes_admin_all
+  on public.school_classes
+  for all
+  to authenticated
+  using ( public.is_admin() )
+  with check ( public.is_admin() );
+
+drop policy if exists school_classes_public_read on public.school_classes;
+create policy school_classes_public_read
+  on public.school_classes
+  for select
+  to anon, authenticated
+  using ( status = 'published' );
+
+-- ---- staff_categories
+drop trigger if exists staff_categories_defaults on public.staff_categories;
+create trigger staff_categories_defaults
+  before insert or update on public.staff_categories
+  for each row execute function public.tg_base_defaults();
+
+create index if not exists staff_categories_status_sort_idx
+  on public.staff_categories (status, sort_order);
+
+revoke all on public.staff_categories from anon, authenticated;
+grant select on public.staff_categories to anon;
+grant select, insert, update, delete on public.staff_categories to authenticated;
+
+alter table public.staff_categories enable row level security;
+
+drop policy if exists staff_categories_admin_all on public.staff_categories;
+create policy staff_categories_admin_all
+  on public.staff_categories
+  for all
+  to authenticated
+  using ( public.is_admin() )
+  with check ( public.is_admin() );
+
+drop policy if exists staff_categories_public_read on public.staff_categories;
+create policy staff_categories_public_read
+  on public.staff_categories
+  for select
+  to anon, authenticated
+  using ( status = 'published' );
+
+-- ---- staff_profiles
+drop trigger if exists staff_profiles_defaults on public.staff_profiles;
+create trigger staff_profiles_defaults
+  before insert or update on public.staff_profiles
+  for each row execute function public.tg_base_defaults();
+
+create index if not exists staff_profiles_status_sort_idx
+  on public.staff_profiles (status, sort_order);
+
+revoke all on public.staff_profiles from anon, authenticated;
+grant select on public.staff_profiles to anon;
+grant select, insert, update, delete on public.staff_profiles to authenticated;
+
+alter table public.staff_profiles enable row level security;
+
+drop policy if exists staff_profiles_admin_all on public.staff_profiles;
+create policy staff_profiles_admin_all
+  on public.staff_profiles
+  for all
+  to authenticated
+  using ( public.is_admin() )
+  with check ( public.is_admin() );
+
+drop policy if exists staff_profiles_public_read on public.staff_profiles;
+create policy staff_profiles_public_read
+  on public.staff_profiles
+  for select
+  to anon, authenticated
+  using ( status = 'published' );
+
+-- ================= الجزء ج: حاوية الصور الخاصة staff-photos =================
 -- خاصة (public=false): لا رابط عام دائم. الزائر يحصل على روابط موقّعة قصيرة العمر فقط لصور الملفات المنشورة (سياسة SELECT أدناه).
--- الحاوية نفسها تفرض على الخادم: WebP فقط وحدّ 512KB (الهدف 100–180KB). الرفع/الحذف للمسؤول فقط ومسار الملف محكوم بنمط {uuid}/profile-{timestamp}.webp.
-do $$
-begin
-  if to_regclass('storage.buckets') is null then raise notice 'storage غير متوفر: أنشئ الحاوية staff-photos يدويًا (خاصة، webp، 512KB)'; return; end if;
-  insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-  values ('staff-photos', 'staff-photos', false, 524288, array['image/webp'])
-  on conflict (id) do update set public = false, file_size_limit = 524288, allowed_mime_types = excluded.allowed_mime_types;
+-- الحاوية تفرض على الخادم: WebP فقط وحدّ 512KB (الهدف 100–180KB). الرفع/الحذف للمسؤول فقط ومسار الملف بنمط {uuid}/profile-{timestamp}.webp.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('staff-photos', 'staff-photos', false, 524288, array['image/webp'])
+on conflict (id) do update
+  set public = false,
+      file_size_limit = 524288,
+      allowed_mime_types = excluded.allowed_mime_types;
 
-  drop policy if exists staff_photos_select on storage.objects;
-  create policy staff_photos_select on storage.objects for select to anon, authenticated using (
-    bucket_id = 'staff-photos' and (public.is_admin() or exists (
-      select 1 from public.staff_profiles p where p.status = 'published' and p.consent_confirmed and p.photo_path = storage.objects.name)));
-  drop policy if exists staff_photos_admin_insert on storage.objects;
-  create policy staff_photos_admin_insert on storage.objects for insert to authenticated with check (
-    bucket_id = 'staff-photos' and public.is_admin() and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/profile-[0-9]{10,14}\.webp$');
-  drop policy if exists staff_photos_admin_delete on storage.objects;
-  create policy staff_photos_admin_delete on storage.objects for delete to authenticated using (bucket_id = 'staff-photos' and public.is_admin());
-  -- لا سياسة UPDATE عمدًا: الاستبدال = رفع ملف جديد بمسار جديد ثم حذف القديم بعد نجاح الحفظ.
-end $$;
+drop policy if exists staff_photos_select on storage.objects;
+create policy staff_photos_select
+  on storage.objects
+  for select
+  to anon, authenticated
+  using (
+    bucket_id = 'staff-photos'
+    and (
+      public.is_admin()
+      or exists (
+        select 1
+        from public.staff_profiles p
+        where p.status = 'published'
+          and p.consent_confirmed
+          and p.photo_path = storage.objects.name
+      )
+    )
+  );
+
+drop policy if exists staff_photos_admin_insert on storage.objects;
+create policy staff_photos_admin_insert
+  on storage.objects
+  for insert
+  to authenticated
+  with check (
+    bucket_id = 'staff-photos'
+    and public.is_admin()
+    and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/profile-[0-9]{10,14}\.webp$'
+  );
+
+drop policy if exists staff_photos_admin_delete on storage.objects;
+create policy staff_photos_admin_delete
+  on storage.objects
+  for delete
+  to authenticated
+  using (
+    bucket_id = 'staff-photos'
+    and public.is_admin()
+  );
+-- لا سياسة UPDATE عمدًا: الاستبدال = رفع ملف جديد بمسار جديد ثم حذف القديم بعد نجاح الحفظ.
