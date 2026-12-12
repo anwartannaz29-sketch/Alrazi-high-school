@@ -11,7 +11,7 @@ def check(name, ok, extra=""): res.append(ok); print(("PASS " if ok else "FAIL "
 
 async def login(pg, w=None):
     await pg.goto(BASE + "/admin/"); await pg.fill("#email", "admin@x.com"); await pg.fill("#password", "good"); await pg.click("#loginBtn"); await pg.wait_for_timeout(800)
-async def tab(pg, name): await pg.click(f'[data-tab="{name}"]'); await pg.wait_for_timeout(500)
+async def tab(pg, name): await pg.click(f'[data-tab="{name}"]:visible'); await pg.mouse.move(600, 400); await pg.wait_for_timeout(500)   # RAZI OS: الـ dock يتمدد عند التحويم، فنُبعد المؤشر عنه
 async def submit(pg): await pg.click("dialog.adlg[open] [type=submit]"); await pg.wait_for_timeout(600)
 async def yes(pg): await pg.click('dialog[open] button[value="yes"]'); await pg.wait_for_timeout(600)
 def png_bytes():
@@ -128,7 +128,7 @@ async def main():
             check("non-admin user: cannot write (403), cannot publish via RPC (403), reads published only", r == [403, True, 403], str(r))
             # ---------- لوحة الإدارة: ملخص + هاتف ----------
             await tab(p3, "dash")
-            check("dashboard: section cards with published/draft counts", await p3.locator(".sec-card").count() >= 6 and "منشور" in await p3.inner_text(".sec-grid"))
+            check("dashboard (RAZI OS): KPI tiles with published counts + quick commands", await p3.locator(".os-kpi").count() >= 6 and "منشور" in await p3.inner_text(".os-kpis") and await p3.locator(".os-cmd").count() >= 6)
             pm = await page_with(b, m, w=390); await login(pm); await tab(pm, "timetables"); await pm.locator("[data-tt=edit]").first.click(); await pm.wait_for_timeout(900)
             small = await pm.evaluate(TAP, ".btn, .chip, .ss__a button, .perow__x, .perow input:not([type=checkbox]), .adm__tabs button, .f--chk")
             check("mobile 390px: timetable editor has no horizontal overflow", await pm.evaluate("document.documentElement.scrollWidth") <= 390)

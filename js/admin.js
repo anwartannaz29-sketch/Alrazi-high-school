@@ -55,8 +55,8 @@
   /* ---------- التنقل ---------- */
   $("#tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); };
   function go(t) {
-    tab = t; document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === t));
-    t === "dash" ? dash() : ADM.views[t] ? ADM.views[t]($("#view")) : manager(t);
+    tab = t; document.querySelectorAll(".os-nav[data-tab]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === t)); dispatchEvent(new CustomEvent("razi:tab", { detail: t }));
+    ADM.views[t] ? ADM.views[t]($("#view")) : t === "dash" ? dash() : manager(t);
   }
 
   /* ---------- لوحة الرئيسية ---------- */
@@ -126,25 +126,42 @@
   function openForm(kind, r) {
     editing = r; const K = KINDS[kind], d = r || {};
     $("#formTitle").textContent = (r ? "تعديل " : "إضافة ") + K.one; $("#formMsg").hidden = true;
-    $("#formFields").innerHTML = `<label class="f">العنوان *<input id="f_title" type="text" maxlength="200" value="${esc(d.title)}" required></label>` + (kind === "news" ? `
+    $("#formFields").innerHTML = `${kind === "news" ? "" : `<label class="f">العنوان *<input id="f_title" type="text" maxlength="200" value="${esc(d.title)}" required></label>`}` + (kind === "news" ? `<div class="cs-grid"><div class="cs-form">
+      <section class="cs"><h3>1 · تفاصيل المقال</h3><label class="f">العنوان *<input id="f_title" required type="text" maxlength="200" value="${esc(d.title)}"></label>
       <label class="f">الرابط المختصر (slug)<input id="f_slug" type="text" dir="ltr" maxlength="120" value="${esc(d.slug)}" placeholder="يُولَّد تلقائيًا"><small>أحرف لاتينية وأرقام وشرطات فقط (اختياري)</small></label>
-      <label class="f">الملخص<textarea id="f_excerpt" maxlength="500" rows="3">${esc(d.excerpt)}</textarea></label>
-      <label class="f">المحتوى *<textarea id="f_content" rows="9" maxlength="50000">${esc(d.content)}</textarea><small>نص عادي. اترك سطرًا فارغًا بين الفقرات. لا يُسمح بـ HTML.</small></label>
-      <label class="f">رابط الصورة<input id="f_image" type="url" dir="ltr" placeholder="https://…" value="${esc(d.image_url)}"></label>
       <label class="f">التصنيف<input id="f_category" type="text" maxlength="40" value="${esc(d.category)}"></label>
-      <label class="f f--chk"><input id="f_featured" type="checkbox" ${d.featured ? "checked" : ""}> ضمن "أهم الأخبار"</label>` : `
+      <label class="f">الملخص<textarea id="f_excerpt" maxlength="500" rows="2">${esc(d.excerpt)}</textarea></label></section>
+      <section class="cs"><h3>2 · المحتوى</h3><label class="f">المحتوى *<textarea id="f_content" rows="9" maxlength="50000">${esc(d.content)}</textarea><small>نص عادي. اترك سطرًا فارغًا بين الفقرات. لا يُسمح بـ HTML (حماية الموقع).</small></label><div class="cs-cnt" id="cs_cnt"></div></section>
+      <section class="cs"><h3>3 · الوسائط</h3><label class="f">رابط الصورة<input id="f_image" type="url" dir="ltr" placeholder="https://…" value="${esc(d.image_url)}"></label><small id="cs_imgmsg" class="muted"></small></section>
+      <section class="cs"><h3>4 · النشر</h3><label class="f f--chk"><input id="f_featured" type="checkbox" ${d.featured ? "checked" : ""}> ضمن "أهم الأخبار"</label>${sel("f_status", stOpts, d.status || "draft", "الحالة")}</section></div>
+      <aside class="cs-prev" aria-label="معاينة حية"><small>معاينة حية</small><img id="pv_img" alt="" hidden referrerpolicy="no-referrer"><h4 id="pv_t"></h4><p id="pv_x" class="muted"></p><div id="pv_b"></div></aside></div>` : `
       <label class="f">النص<textarea id="f_content" rows="5" maxlength="5000">${esc(d.content)}</textarea></label>
       ${sel("f_type", TYPES.map(x => [x, x]), d.type || "إداري", "النوع")}
       <label class="f f--chk"><input id="f_pinned" type="checkbox" ${d.pinned ? "checked" : ""}> تثبيت الإعلان</label>
       <label class="f f--chk"><input id="f_notify" type="checkbox" ${d.notify === false ? "" : "checked"}> إنشاء إشعار للزوار عند النشر (مرة واحدة فقط)</label>
       <label class="f">بداية العرض<input id="f_start" type="datetime-local" value="${toLocal(d.start_at)}"></label>
       <label class="f">نهاية العرض (اختياري)<input id="f_end" type="datetime-local" value="${toLocal(d.end_at)}"></label>`) + sel("f_status", stOpts, d.status || "draft", "الحالة");
+    $("#formDlg").classList.toggle("adlg--studio", kind === "news"); $("#formFields").oninput = $("#formFields").onchange = null; if (kind === "news") studio(!!r);
     $("#formDlg").dataset.kind = kind; draftKey = DRAFT + kind + "_" + (r ? r.id : "new");
     try { const sv = JSON.parse(sessionStorage.getItem(draftKey) || "null");
       if (sv) { Object.entries(sv).forEach(([id, val]) => { const el = $("#" + id); if (el) el.type === "checkbox" ? (el.checked = val) : (el.value = val); }); const m = $("#formMsg"); m.hidden = false; m.className = "msg ok"; m.textContent = "تم استرجاع نص غير محفوظ. راجعه ثم احفظ."; } } catch {}
     $("#formDlg").showModal();
   }
   let draftKey = null;
+  /* Content Studio: slug تلقائي + معاينة حية. المعاينة تبني العناصر بـ textContent فقط (لا HTML). */
+  function studio(isEdit) {
+    const g = id => $("#" + id), img = g("pv_img"), HT = /^https:\/\/[^\s"'<>]+$/i; let manual = isEdit || !!g("f_slug").value;
+    const upd = () => {
+      g("pv_t").textContent = g("f_title").value || "عنوان الخبر"; g("pv_x").textContent = g("f_excerpt").value;
+      const b = g("pv_b"); b.replaceChildren(...g("f_content").value.split(/\n\s*\n/).filter(x => x.trim()).slice(0, 6).map(t => Object.assign(document.createElement("p"), { textContent: t })));
+      g("cs_cnt").textContent = g("f_content").value.length + " / 50000";
+      const u = g("f_image").value.trim(), m = g("cs_imgmsg"); if (!u) { img.hidden = true; m.textContent = ""; } else if (!HT.test(u)) { img.hidden = true; m.textContent = "الرابط يجب أن يبدأ بـ https://"; } else { m.textContent = ""; if (img.src !== u) img.src = u; img.hidden = false; }
+    };
+    img.onerror = () => { img.hidden = true; g("cs_imgmsg").textContent = "تعذّر تحميل الصورة من هذا الرابط."; }; img.onload = () => { g("cs_imgmsg").textContent = ""; };
+    g("f_slug").addEventListener("input", () => (manual = true));
+    g("f_title").addEventListener("input", () => { if (!manual) g("f_slug").value = g("f_title").value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80); });
+    $("#formFields").oninput = $("#formFields").onchange = () => { upd(); saveDraft(); }; setTimeout(upd, 0);
+  }
   function saveDraft() { if (!draftKey || !$("#formDlg").open) return; const o = {}; document.querySelectorAll('#formFields [id^="f_"]').forEach(el => (o[el.id] = el.type === "checkbox" ? el.checked : el.value)); try { sessionStorage.setItem(draftKey, JSON.stringify(o)); } catch {} }
   $("#formFields").addEventListener("input", saveDraft); $("#formFields").addEventListener("change", saveDraft);
   $("#cancelBtn").onclick = () => { if (draftKey) sessionStorage.removeItem(draftKey); $("#formDlg").close(); };
@@ -197,7 +214,7 @@
       d.showModal(); const first = f.querySelector("input:not([type=hidden]),select,textarea"); if (first) first.focus();
     });
   }
-  const ADM = window.ADM = { $, esc, fmt, toast, busy, db, apiErr, svg, modal, confirmBox, go: t => go(t), views: {}, sections: [] };
+  const ADM = window.ADM = { $, esc, fmt, toast, busy, db, apiErr, svg, modal, confirmBox, go: t => go(t), tab: () => tab, ST, views: {}, sections: [] };
 
   /* ---------- بدء التشغيل ---------- */
   addEventListener("DOMContentLoaded", () => {

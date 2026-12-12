@@ -35,7 +35,7 @@ async def main():
                 await route.fulfill(status=200, content_type="application/json", body=json.dumps(dict(success=True, tables=[table(level=""), table(index=1, class_name="1BACSE-3")], warnings=[], missing=[], batch=[])))
             await pg.route("**/api/timetable-ai", api)
             await pg.goto(BASE + "/admin/"); await pg.fill("#email", "admin@x.com"); await pg.fill("#password", "good"); await pg.click("#loginBtn"); await pg.wait_for_timeout(800)
-            await pg.click('[data-tab="timetables"]'); await pg.wait_for_timeout(500)
+            await pg.click('[data-tab="timetables"]:visible'); await pg.wait_for_timeout(500)
             check("manual editor intact: «جدول جديد» still present next to the AI button", await pg.locator("#ttNew").count() == 1 and await pg.locator("#ttAi").count() == 1)
             await pg.click("#ttAi"); await pg.wait_for_timeout(300)
             check("AI entry offers the three modes", await pg.locator("[data-mode]").count() == 3)

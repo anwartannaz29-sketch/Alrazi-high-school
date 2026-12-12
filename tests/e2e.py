@@ -290,9 +290,9 @@ async def main():
             lst = await pg.evaluate("(()=>{const b=document.getElementById('loginBtn');return [b.classList.contains('is-loading'),b.disabled,b.getAttribute('aria-busy')]})()")
             check("admin login button shows loading state (spinner, disabled, aria-busy)", lst == [True, True, "true"], str(lst))
             await pg.wait_for_timeout(900); m.delay = 0
-            check("admin: login OK → dashboard counts (1 pub news, 1 draft news)", await pg.locator(".stat b").all_inner_texts() == ["1", "1", "1", "1"], str(await pg.locator(".stat b").all_inner_texts()))
+            await pg.wait_for_timeout(900); k = (await pg.locator(".os-kpi b").all_inner_texts())[:2]; check("admin: login OK → RAZI OS dashboard KPIs (1 published news, 1 published announcement)", k == ["1", "1"], str(k))
             check("session stored in sessionStorage, NOT localStorage", await pg.evaluate("!!sessionStorage.getItem('razi_admin_session') && !localStorage.getItem('razi_admin_session')"))
-            await pg.click('[data-tab="news"]'); await pg.wait_for_timeout(500)
+            await pg.click('[data-tab="news"]:visible'); await pg.wait_for_timeout(500)
             check("admin: lists draft + published news", await pg.locator(".arow").count() == 2)
             await pg.click("#addBtn"); await pg.click("#saveBtn"); await pg.wait_for_timeout(200)
             check("admin: validation blocks empty title", "العنوان مطلوب" in await pg.inner_text("#formMsg"))
@@ -309,7 +309,7 @@ async def main():
             check("admin: Esc on delete-confirm does NOT delete", len(m.news) == 3)
             await pg.locator('.arow:has-text("خبر جديد") [data-act="delete"]').click(); await pg.click('#confirmDlg button[value="yes"]'); await pg.wait_for_timeout(600)
             check("admin: delete after confirm", len(m.news) == 2)
-            await pg.click('[data-tab="announcements"]'); await pg.wait_for_timeout(400)
+            await pg.click('[data-tab="announcements"]:visible'); await pg.wait_for_timeout(400)
             await pg.locator('.arow:has-text("إعلان منشور") [data-act="unpublish"]').click(); await pg.wait_for_timeout(500)
             check("admin: unpublish announcement", m.ann[0]["status"] == "draft")
             await pg.click("#addBtn"); await pg.fill("#f_title", "x"); await pg.fill("#f_start", "2026-10-10T10:00"); await pg.fill("#f_end", "2026-10-09T10:00"); await pg.click("#saveBtn")
@@ -317,7 +317,7 @@ async def main():
             check("admin: no page errors", not pg.errors, str(pg.errors))
             check("admin: works under the production CSP (no violations)", not pg.csp, str(pg.csp))
             # https فقط للصور
-            await pg.click("#cancelBtn"); await pg.click('[data-tab="news"]'); await pg.click("#addBtn"); await pg.fill("#f_title", "t"); await pg.fill("#f_image", "http://x.com/a.jpg"); await pg.click("#saveBtn")
+            await pg.click("#cancelBtn"); await pg.click('[data-tab="news"]:visible'); await pg.click("#addBtn"); await pg.fill("#f_title", "t"); await pg.fill("#f_image", "http://x.com/a.jpg"); await pg.click("#saveBtn")
             check("admin: http:// image URL rejected (https only)", "https://" in await pg.inner_text("#formMsg")); await pg.click("#cancelBtn")
             # انتهاء الجلسة أثناء التحرير: لا يضيع النص
             await pg.click("#addBtn"); await pg.fill("#f_title", "عنوان لا يجب أن يضيع"); await pg.fill("#f_content", "نص طويل غير محفوظ"); m.expire = True; await pg.click("#saveBtn"); await pg.wait_for_timeout(600)
@@ -331,11 +331,11 @@ async def main():
                 pg2 = await page_with(b, Mock()); r = await pg2.goto(BASE + u); await pg2.wait_for_timeout(500)
                 check(f"{u} loads the login page", r.status == 200 and await pg2.locator("#login:not([hidden])").count() == 1)
             cxa = await b.new_context(viewport={"width": 390, "height": 800}); pa = await cxa.new_page(); await cxa.route("**/js/config.js", lambda r: r.fulfill(content_type="application/javascript", body=CFG)); await cxa.route(SB + "/**", Mock().handle)
-            await pa.goto(BASE + "/admin/"); await pa.fill("#email", "admin@x.com"); await pa.fill("#password", "good"); await pa.click("#loginBtn"); await pa.wait_for_timeout(700); await pa.click('[data-tab="news"]'); await pa.wait_for_timeout(500)
+            await pa.goto(BASE + "/admin/"); await pa.fill("#email", "admin@x.com"); await pa.fill("#password", "good"); await pa.click("#loginBtn"); await pa.wait_for_timeout(700); await pa.click('[data-tab="news"]:visible'); await pa.wait_for_timeout(500)
             sm = await pa.evaluate(TAP, ".btn, .arow__a button, .adm__tabs button, input, select"); check("admin touch targets ≥ 44px on mobile", not sm, str(sm[:5]))
             # تحميل المزيد
             m2 = Mock(); m2.news += [dict(id=f"x{i}", title=f"خبر {i}", excerpt="", content="", image_url=None, category=None, featured=False, status="draft", published_at=None, created_at="2026-09-01T10:00:00Z", updated_at="2026-09-01T10:00:00Z", slug=None) for i in range(60)]
-            pg3 = await page_with(b, m2); await pg3.goto(BASE + "/admin/"); await pg3.fill("#email", "admin@x.com"); await pg3.fill("#password", "good"); await pg3.click("#loginBtn"); await pg3.wait_for_timeout(700); await pg3.click('[data-tab="news"]'); await pg3.wait_for_timeout(600)
+            pg3 = await page_with(b, m2); await pg3.goto(BASE + "/admin/"); await pg3.fill("#email", "admin@x.com"); await pg3.fill("#password", "good"); await pg3.click("#loginBtn"); await pg3.wait_for_timeout(700); await pg3.click('[data-tab="news"]:visible'); await pg3.wait_for_timeout(600)
             n1 = await pg3.locator(".arow").count(); has = await pg3.locator("#moreBtn").count(); await pg3.click("#moreBtn"); await pg3.wait_for_timeout(600)
             check("admin pagination: 50 first + 'load more' shows the rest (62)", n1 == 50 and has == 1 and await pg3.locator(".arow").count() == 62 and await pg3.locator("#moreBtn").count() == 0, f"{n1}/{await pg3.locator('.arow').count()}")
             # 5) هاتف: لا تمرير أفقي

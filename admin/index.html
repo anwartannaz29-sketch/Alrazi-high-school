@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#1D4F91">
+<meta name="theme-color" content="#111110">
 <title>لوحة الإدارة – الثانوية التأهيلية الرازي</title>
 <script src="/js/theme-init.js"></script>
 <link rel="icon" href="/assets/favicon.png" type="image/png">
@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/styles.css">
 <link rel="stylesheet" href="/css/admin.css">
+<link rel="stylesheet" href="/css/razi-os.css">
 </head>
 <body class="adm">
 <div id="boot" class="adm__center"><p>جارٍ التحميل…</p></div>
@@ -30,24 +31,13 @@
 </section>
 
 <div id="app" hidden>
-  <header class="adm__bar">
-    <strong>لوحة الإدارة</strong>
-    <nav class="adm__tabs" id="tabs" aria-label="أقسام الإدارة">
-      <button type="button" data-tab="dash" aria-pressed="true">الرئيسية</button>
-      <button type="button" data-tab="timetables" aria-pressed="false">استعمال الزمن</button>
-      <button type="button" data-tab="news" aria-pressed="false">الأخبار</button>
-      <button type="button" data-tab="announcements" aria-pressed="false">الإعلانات</button>
-      <button type="button" data-tab="notifications" aria-pressed="false">إدارة الإشعارات</button>
-      <button type="button" data-tab="resources" aria-pressed="false">الدروس والملفات</button>
-      <button type="button" data-tab="teachers" aria-pressed="false">الأساتذة</button>
-      <button type="button" data-tab="gallery" aria-pressed="false">المعرض</button>
-      <button type="button" data-tab="life" aria-pressed="false">الأنشطة والأندية</button>
-      <button type="button" data-tab="achievements" aria-pressed="false">الإنجازات</button>
-      <button type="button" data-tab="inst" aria-pressed="false">إحصائيات المؤسسة والأطر</button>
-      <button type="button" data-tab="settings" aria-pressed="false">معلومات المؤسسة</button>
-    </nav>
-    <span class="adm__user"><a class="link" href="/" target="_blank" rel="noopener">الموقع</a><button type="button" class="btn btn--sm btn--outline" id="logoutBtn">خروج</button></span>
-  </header>
+  <aside class="os-dock glass" aria-label="التنقل الرئيسي"><div class="os-dock__brand"><img src="/assets/logo-96.webp" width="40" height="40" alt=""><b>RAZI OS</b></div>
+    <nav id="tabs" aria-label="أقسام الإدارة"></nav>
+    <div class="os-dock__foot"><a class="os-nav" id="osSite" href="/" target="_blank" rel="noopener"><span data-l="الموقع|Site">الموقع</span></a><button type="button" class="os-nav" id="osLang"><span>FR</span></button><button type="button" class="os-nav" id="logoutBtn"><span data-l="خروج|Quitter">خروج</span></button></div></aside>
+  <header class="os-top glass"><span class="os-top__id"><img src="/assets/logo-96.webp" width="32" height="32" alt="">RAZI OS</span>
+    <button type="button" class="os-search" id="osSearchBtn" aria-label="بحث وأوامر"><span id="osSearchTxt">بحث وأوامر…</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="os-ib" id="osBell" aria-label="الإشعارات"></button><span class="os-av" id="osAv" aria-hidden="true">?</span></header>
+  <nav class="os-mob glass" id="osMob" aria-label="التنقل"></nav>
   <main class="wrap adm__main" id="view" aria-live="polite"></main>
 </div>
 
@@ -55,6 +45,8 @@
   <div class="adlg__a"><button class="btn btn--primary" id="saveBtn" type="submit">حفظ</button><button class="btn btn--outline" type="button" id="cancelBtn">إلغاء</button></div></form></dialog>
 <dialog id="confirmDlg" class="adlg adlg--sm"><form method="dialog"><h2>تأكيد الحذف</h2><p id="confirmText"></p>
   <div class="adlg__a"><button class="btn btn--danger" value="yes">نعم، احذف</button><button class="btn btn--outline" value="no">إلغاء</button></div></form></dialog>
+<dialog id="osPal" class="os-pal"><div class="os-pal__in glass" role="combobox" aria-label="لوحة الأوامر"><input type="text" autocomplete="off" placeholder="ابحث عن قسم أو أمر…" aria-label="بحث"><ul></ul></div></dialog>
+<dialog id="osSheet" class="os-sheet"><div class="os-sheet__in"><button type="button" class="os-cmd os-cmd--wide" id="osSearchSheet"><span>Ctrl K — بحث وأوامر</span></button><div class="os-sheet__grid" id="osSheetGrid"></div><div class="os-cmds" id="osSheetCmds"></div></div></dialog>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 
 <script src="/js/config.js"></script>
@@ -67,5 +59,6 @@
 <script src="/js/admin-cms.js"></script>
 <script src="/js/admin-notify.js"></script>
 <script src="/js/admin-inst.js"></script>
+<script src="/js/admin-os.js"></script>
 </body>
 </html>
